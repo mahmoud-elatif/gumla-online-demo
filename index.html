@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  جملة أونلاين — بوت تجريبي (نسخة عرض على العملاء)
+  ------------------------------------------------------------
+  الملف كله صفحة واحدة: HTML + CSS + JavaScript، من غير أي
+  مكتبة أو ملف من النت، فبيشتغل حتى من غير إنترنت.
+  الترتيب جوه الملف:
+    1) رأس الصفحة وإعدادات الشاشة (head)
+    2) التصميم (CSS) — شكل تليجرام: هيدر، فقاعات، أزرار، شريط كتابة
+    3) هيكل الصفحة (HTML) — الهيدر + المحادثة + شريط الاقتراحات + مربع الكتابة
+    4) البيانات (JavaScript) — المنتجات، الأقسام، الفروع، الأسئلة الشائعة
+    5) عقل البوت — فهم الكلام الحر والرد عليه
+    6) السلة والطلب والفاتورة
+    7) رسم الرسائل على الشاشة والأزرار
+  ملاحظة مهمة: كل الأسعار والبيانات هنا تجريبية للعرض فقط.
+  ============================================================
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>جملة أونلاين — مساعد العملاء (تجريبي)</title>
+
+<!-- ===================== (2) التصميم CSS ===================== -->
+<style>
+/* --- ألوان المشروع في مكان واحد --- */
+:root{
+  --blue:#3390ec;          /* أزرق تليجرام */
+  --green:#4fae4e;         /* أخضر فاتح */
+  --bg-page:#1b2733;       /* خلفية الصفحة على الكمبيوتر */
+  --bg-chat:#dfe7ee;       /* خلفية المحادثة */
+  --bubble-in:#ffffff;     /* فقاعة البوت */
+  --bubble-out:#e7ffdb;    /* فقاعة العميل */
+  --line:#e6e9ec;          /* خطوط فاصلة */
+  --muted:#707579;         /* نص رمادي */
+  --gold:#c9a227;          /* لون علامة الشركة */
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Helvetica Neue",Arial,sans-serif;
+  background:var(--bg-page);
+  color:#000;
+  font-size:15px;
+}
+
+/* --- إطار التطبيق: بعرض الموبايل في النص --- */
+.app{
+  position:relative;
+  max-width:480px;
+  margin:0 auto;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  background:var(--bg-chat);
+  overflow:hidden;
+  box-shadow:0 0 40px rgba(0,0,0,.45);
+}
+
+/* --- (أ) هيدر المحادثة --- */
+.tg-header{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 12px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  z-index:5;
+}
+.back{font-size:26px;line-height:1;color:var(--blue);transform:scaleX(-1);opacity:.9}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  background:linear-gradient(145deg,#2f9e44,#1f7a35);
+  color:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.2);
+  flex:0 0 auto;
+}
+.who{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.who .name{font-weight:700;font-size:15px;display:flex;align-items:center;gap:5px}
+.who .name .badge{font-size:10px;background:#eef3f7;color:#5b6b7a;border-radius:6px;padding:1px 5px;font-weight:600}
+.who .status{font-size:12px;color:var(--muted)}
+.who .status.typing{color:var(--blue)}
+.spacer{flex:1}
+.icon-btn{
+  border:none;background:transparent;font-size:18px;color:#8a949e;
+  padding:6px;border-radius:50%;cursor:pointer;
+}
+
+/* --- شريط تنبيه النسخة التجريبية --- */
+.demo-strip{
+  flex:0 0 auto;
+  background:#fff8e1;
+  color:#8a6d1a;
+  font-size:11.5px;
+  text-align:center;
+  padding:5px 10px;
+  border-bottom:1px solid #f0e3b8;
+}
+
+/* --- (ب) منطقة المحادثة --- */
+.chat{
+  flex:1 1 auto;
+  overflow-y:auto;
+  padding:12px 10px 6px;
+  background-color:var(--bg-chat);
+  /* نقشة خفيفة زي خلفية تليجرام (مرسومة بـ CSS بدون صور) */
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,.5) 0 2px, transparent 2px),
+    radial-gradient(circle at 70% 65%, rgba(255,255,255,.4) 0 2px, transparent 2px),
+    radial-gradient(circle at 45% 88%, rgba(255,255,255,.35) 0 2px, transparent 2px);
+  background-size:130px 130px, 170px 170px, 95px 95px;
+  scroll-behavior:smooth;
+}
+
+/* صف الرسالة: البوت يمين (RTL) والعميل شمال */
+.row{display:flex;margin-bottom:8px}
+.row.in{justify-content:flex-start}
+.row.out{justify-content:flex-end}
+.stack{max-width:82%;display:flex;flex-direction:column}
+
+/* الفقاعة */
+.bubble{
+  position:relative;
+  padding:7px 11px 19px;
+  border-radius:12px;
+  font-size:14.5px;
+  line-height:1.55;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  box-shadow:0 1px 1px rgba(0,0,0,.08);
+}
+.row.in .bubble{background:var(--bubble-in);border-top-right-radius:4px}
+.row.out .bubble{background:var(--bubble-out);border-top-left-radius:4px}
+.bubble b{font-weight:700}
+.bubble .price{color:#1f7a35;font-weight:700}
+.bubble .sep{display:block;height:1px;background:rgba(0,0,0,.07);margin:6px 0}
+
+/* وقت الرسالة + علامات القراءة */
+.meta{
+  position:absolute;bottom:3px;left:8px;
+  font-size:10.5px;color:#8b949c;
+  display:flex;align-items:center;gap:3px;
+}
+.row.out .meta .ticks{color:var(--blue)}
+
+/* أزرار تليجرام تحت الرسالة */
+.kb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.kb button{
+  flex:1 1 auto;min-width:44%;
+  background:#fff;color:var(--blue);
+  border:none;border-radius:9px;
+  padding:9px 8px;font-size:13.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;
+  box-shadow:0 1px 2px rgba(0,0,0,.12);
+}
+.kb button:active{background:#eaf3fd}
+.kb button.warn{color:#c0392b}
+
+/* مؤشر «يكتب...» */
+.typing-dots{display:flex;gap:4px;padding:4px 2px}
+.typing-dots i{
+  width:7px;height:7px;border-radius:50%;background:#b6c0c9;display:block;
+  animation:blink 1.2s infinite ease-in-out;
+}
+.typing-dots i:nth-child(2){animation-delay:.2s}
+.typing-dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+/* --- (ج) شريط الاقتراحات السريعة --- */
+.quick{
+  flex:0 0 auto;
+  display:flex;gap:7px;overflow-x:auto;
+  padding:8px 10px;
+  background:#fff;border-top:1px solid var(--line);
+  scrollbar-width:none;
+}
+.quick::-webkit-scrollbar{display:none}
+.quick button{
+  white-space:nowrap;
+  border:1px solid #d9e6f3;background:#f3f8fe;color:#1f6fb2;
+  border-radius:16px;padding:7px 12px;font-size:13px;
+  font-family:inherit;cursor:pointer;
+}
+.quick button:active{background:#e3eefb}
+
+/* --- (د) مربع الكتابة --- */
+.composer{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:#fff;border-top:1px solid var(--line);
+}
+.attach{font-size:20px;color:#8a949e;border:none;background:transparent;cursor:pointer}
+#txt{
+  flex:1;border:none;outline:none;background:#f0f2f5;
+  border-radius:19px;padding:11px 14px;font-size:15px;
+  font-family:inherit;color:#000;
+}
+#send{
+  width:42px;height:42px;border-radius:50%;border:none;
+  background:var(--blue);color:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;
+}
+#send:disabled{background:#c9d6e2}
+</style>
+</head>
+<body>
+
+<!-- ===================== (3) هيكل الصفحة ===================== -->
+<div class="app">
+
+  <!-- هيدر المحادثة -->
+  <header class="tg-header">
+    <span class="back">›</span>
+    <div class="avatar">🛒</div>
+    <div class="who">
+      <div class="name">جملة أونلاين <span class="badge">بوت</span></div>
+      <div class="status" id="status">متصل دلوقتي</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" title="مكالمة">📞</button>
+    <button class="icon-btn" title="المزيد">⋮</button>
+  </header>
+
+  <!-- تنبيه إن النسخة دي للعرض -->
+  <div class="demo-strip">نسخة تجريبية للعرض — الأسعار والبيانات هنا افتراضية ومش أسعار جملة أونلاين الفعلية</div>
+
+  <!-- المحادثة -->
+  <main class="chat" id="chat"></main>
+
+  <!-- اقتراحات سريعة -->
+  <div class="quick" id="quick"></div>
+
+  <!-- مربع الكتابة -->
+  <form class="composer" id="composer" autocomplete="off">
+    <button class="attach" type="button" title="إرفاق">📎</button>
+    <input id="txt" type="text" placeholder="رسالة" enterkeyhint="send">
+    <button id="send" type="submit" title="إرسال">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.99.99 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/>
+      </svg>
+    </button>
+  </form>
+</div>
+
+<script>
+/* ============================================================
+   (4) البيانات — كلها تجريبية للعرض
+   ============================================================ */
+
+/* --- الأقسام الستة اللي البوت بيعرضها --- */
+const CATEGORIES = [
+  { id:'baqala',     name:'بقالة',        emoji:'🌾', keys:['بقاله','بقالة','سكر ورز','مواد غذائيه'] },
+  { id:'mashroubat', name:'مشروبات',      emoji:'🥤', keys:['مشروبات','مشروب','عصير','مياه','كولا'] },
+  { id:'monazafat',  name:'منظفات',       emoji:'🧴', keys:['منظفات','منظف','صابون','مسحوق'] },
+  { id:'alban',      name:'ألبان وأجبان', emoji:'🧀', keys:['البان','ألبان','البان','جبن','جبنه','لبن'] },
+  { id:'mualabat',   name:'معلبات',       emoji:'🥫', keys:['معلبات','معلبه','تونة','كونسروة'] },
+  { id:'waraqiyat',  name:'ورقيات',       emoji:'🧻', keys:['ورقيات','ورق','مناديل','كلينكس'] }
+];
+
+/* --- المنتجات ---
+   كل منتج فيه:
+   whole  = سعر الكرتونة (الجملة)
+   retail = سعر القطعة (التجزئة)
+   per    = عدد القطع في الكرتونة
+   unit   = اسم الوحدة اللي بتتباع جملة (كرتونة / دستة)
+   piece  = اسم القطعة (كيس / علبة / زجاجة)
+*/
+const PRODUCTS = [
+  { id:'roz',      name:'أرز مصري 5 كيلو',            cat:'baqala',     unit:'كرتونة', per:6,  piece:'كيس',    whole:690,  retail:125, aliases:['رز','ارز','أرز','rice'] },
+  { id:'sokkar',   name:'سكر 1 كيلو',                  cat:'baqala',     unit:'كرتونة', per:12, piece:'كيس',    whole:420,  retail:38,  aliases:['سكر','سكره','sugar'] },
+  { id:'makrona',  name:'مكرونة إسباجتي 400 جم',       cat:'baqala',     unit:'كرتونة', per:20, piece:'كيس',    whole:300,  retail:17,  aliases:['مكرونه','معكرونه','اسباجتي','باستا','مكرونة'] },
+  { id:'zet',      name:'زيت عافية 1 لتر',             cat:'baqala',     unit:'كرتونة', per:12, piece:'زجاجة',  whole:900,  retail:82,  aliases:['زيت','زيوت','عافيه','زيت عافية'] },
+  { id:'deqiq',    name:'دقيق فاخر 1 كيلو',            cat:'baqala',     unit:'كرتونة', per:10, piece:'كيس',    whole:280,  retail:32,  aliases:['دقيق','طحين','فينو'] },
+  { id:'shay',     name:'شاي العروسة 250 جم',          cat:'baqala',     unit:'كرتونة', per:24, piece:'علبة',   whole:1200, retail:55,  aliases:['شاي','شاى','العروسه','tea'] },
+  { id:'ads',      name:'عدس أصفر 800 جم',             cat:'baqala',     unit:'كرتونة', per:12, piece:'كيس',    whole:480,  retail:45,  aliases:['عدس'] },
+
+  { id:'mayya',    name:'مياه معدنية 1.5 لتر',         cat:'mashroubat', unit:'كرتونة', per:12, piece:'زجاجة',  whole:60,   retail:6,   aliases:['مياه','ميه','مياه معدنيه','مياه معدنية','water','مية'] },
+  { id:'coca',     name:'كوكاكولا 330 مل',             cat:'mashroubat', unit:'كرتونة', per:24, piece:'علبة',   whole:240,  retail:12,  aliases:['كولا','كوكاكولا','كوكا','كوكا كولا','coca'] },
+  { id:'pepsi',    name:'بيبسي 1 لتر',                 cat:'mashroubat', unit:'كرتونة', per:12, piece:'زجاجة',  whole:300,  retail:28,  aliases:['بيبسي','ببسي','pepsi'] },
+  { id:'asiir',    name:'عصير جهينة مانجا 1 لتر',      cat:'mashroubat', unit:'كرتونة', per:6,  piece:'زجاجة',  whole:180,  retail:33,  aliases:['عصير','عصاير','جهينه','مانجا','مانجو','juice'] },
+  { id:'nescafe',  name:'نسكافيه جولد 100 جم',         cat:'mashroubat', unit:'كرتونة', per:12, piece:'علبة',   whole:1080, retail:95,  aliases:['نسكافيه','قهوه','قهوة','coffee'] },
+
+  { id:'oxy',      name:'مسحوق غسيل أوكسي 4 كجم',      cat:'monazafat',  unit:'كرتونة', per:4,  piece:'علبة',   whole:800,  retail:215, aliases:['مسحوق','غسيل','اوكسي','برسيل','منظف غسيل'] },
+  { id:'fairy',    name:'صابون سائل فيري 1 لتر',       cat:'monazafat',  unit:'كرتونة', per:12, piece:'زجاجة',  whole:720,  retail:65,  aliases:['فيري','صابون سائل','سائل','اريال سائل'] },
+  { id:'chlor',    name:'كلور 1 لتر',                  cat:'monazafat',  unit:'كرتونة', per:12, piece:'زجاجة',  whole:240,  retail:22,  aliases:['كلور','كلوركس','مطهر','ديتول'] },
+  { id:'moattar',  name:'معطر أرضيات 1 لتر',           cat:'monazafat',  unit:'كرتونة', per:12, piece:'زجاجة',  whole:360,  retail:33,  aliases:['معطر','معطر ارضيات','فينش','منظف ارضيات'] },
+  { id:'saboun',   name:'صابون تواليت 120 جم',         cat:'monazafat',  unit:'دستة',   per:12, piece:'قطعة',   whole:180,  retail:17,  aliases:['صابون','صابونه','تواليت'] },
+
+  { id:'gebna-bayda', name:'جبنة بيضاء 500 جم',        cat:'alban',      unit:'كرتونة', per:12, piece:'علبة',   whole:480,  retail:45,  aliases:['جبنه بيضا','جبنة بيضاء','قريش','دمياطي','جبنه'] },
+  { id:'gebna-romy',  name:'جبنة رومي 500 جم',         cat:'alban',      unit:'كرتونة', per:10, piece:'قطعة',   whole:950,  retail:105, aliases:['رومي','رومى','جبنه رومي','جبنة رومي','جبنه'] },
+  { id:'laban',    name:'لبن جهينة 1 لتر',             cat:'alban',      unit:'كرتونة', per:12, piece:'علبة',   whole:480,  retail:45,  aliases:['لبن','حليب','milk','لبن جهينه'] },
+  { id:'zabadi',   name:'زبادي 105 جم',                cat:'alban',      unit:'كرتونة', per:24, piece:'علبة',   whole:120,  retail:6,   aliases:['زبادي','زبادى','يوغرت'] },
+  { id:'beid',     name:'بيض مائدة — طبق 30',          cat:'alban',      unit:'كرتونة', per:12, piece:'طبق',    whole:1650, retail:145, aliases:['بيض','بيضه','طبق بيض'] },
+  { id:'zebda',    name:'زبدة 250 جم',                 cat:'alban',      unit:'كرتونة', per:12, piece:'قطعة',   whole:720,  retail:68,  aliases:['زبده','زبدة','بتر'] },
+
+  { id:'tuna',     name:'تونة قطع 140 جم',             cat:'mualabat',   unit:'كرتونة', per:24, piece:'علبة',   whole:720,  retail:35,  aliases:['تونه','تونة','tuna'] },
+  { id:'salsa',    name:'صلصة طماطم 320 جم',           cat:'mualabat',   unit:'كرتونة', per:24, piece:'علبة',   whole:360,  retail:18,  aliases:['صلصه','صلصة','طماطم','معجون طماطم'] },
+  { id:'foul',     name:'فول مدمس معلب 400 جم',        cat:'mualabat',   unit:'كرتونة', per:24, piece:'علبة',   whole:288,  retail:14,  aliases:['فول','فول مدمس','مدمس'] },
+  { id:'zora',     name:'ذرة حلوة 300 جم',             cat:'mualabat',   unit:'كرتونة', per:24, piece:'علبة',   whole:336,  retail:16,  aliases:['ذره','ذرة','corn'] },
+  { id:'merabba',  name:'مربى مشمش 400 جم',            cat:'mualabat',   unit:'كرتونة', per:12, piece:'علبة',   whole:420,  retail:40,  aliases:['مربى','مربي','jam'] },
+  { id:'halawa',   name:'حلاوة طحينية 400 جم',         cat:'mualabat',   unit:'كرتونة', per:12, piece:'علبة',   whole:480,  retail:45,  aliases:['حلاوه','حلاوة','طحينيه','طحينية'] },
+
+  { id:'mandil-matbakh', name:'مناديل مطبخ — 2 لفة',   cat:'waraqiyat',  unit:'كرتونة', per:12, piece:'رول',    whole:360,  retail:35,  aliases:['مناديل مطبخ','مناديل مطبخيه','رول مطبخ','paper towel'] },
+  { id:'mandil-waraq',   name:'مناديل ورقية 200 منديل',cat:'waraqiyat',  unit:'كرتونة', per:24, piece:'علبة',   whole:480,  retail:24,  aliases:['مناديل','كلينكس','مناديل ورقيه','kleenex'] },
+  { id:'akyas',    name:'أكياس قمامة كبيرة',           cat:'waraqiyat',  unit:'كرتونة', per:20, piece:'رول',    whole:400,  retail:25,  aliases:['اكياس قمامه','زباله','اكياس زباله','اكياس'] },
+  { id:'aluminum', name:'ورق ألمنيوم 10 متر',          cat:'waraqiyat',  unit:'كرتونة', per:12, piece:'رول',    whole:360,  retail:35,  aliases:['المنيوم','فويل','ورق فويل','aluminum'] },
+  { id:'wipes',    name:'مناديل مبللة 80',             cat:'waraqiyat',  unit:'كرتونة', per:24, piece:'علبة',   whole:480,  retail:25,  aliases:['مناديل مبلله','وايبس','wet wipes'] }
+];
+
+/* --- بيانات المحل (تجريبية) --- */
+const SHOP = {
+  name:'جملة أونلاين',
+  phone:'0100 000 0000',            /* رقم تجريبي للعرض */
+  branches:[
+    { name:'الفرع الرئيسي — حلوان، الطريق الجديد', hours:'من 8 الصبح لـ 8 بالليل' },
+    { name:'فرع بجوار رئاسة حي حلوان',             hours:'من 9 الصبح لـ 9 بالليل' }
+  ],
+  deliveryAreas:['حلوان','المعادي','دار السلام','15 مايو'],
+  deliveryFreeOver:1500,            /* التوصيل مجاني فوق المبلغ ده */
+  deliveryFee:40,                   /* غير كده 40 جنيه */
+  minOrder:500,
+  sameDayCutoff:'4 العصر'
+};
+
+/* --- الأسئلة الشائعة: كل سؤال له كلمات مفتاحية ورد جاهز ---
+   الترتيب مهم: الأخص الأول، والبوت بياخد أول تطابق.
+   لو مفيش تطابق خالص البوت مبيخترعش، بيقول هيسأل المسؤول. */
+const FAQ = [
+  { id:'hours', keys:['مواعيد','بتفتحوا','بتقفلوا','امتي تفتحوا','ساعات العمل','شغالين امتي','مفتوح لحد','الجمعه','بتشتغلوا','مواعيد الفرع'],
+    answer:'الفرع الرئيسي (حلوان — الطريق الجديد) من 8 الصبح لـ 8 بالليل.\nفرع رئاسة حي حلوان من 9 الصبح لـ 9، والجمعة من 2 العصر.' },
+
+  { id:'branches', keys:['فين الفرع','الفرع فين','مكانكم','عنوانكم','فين المحل','موقعكم','لوكيشن','الفروع','فرعكم','انتوا فين','انتم فين','بتواجدوا فين','فين مكانكم'],
+    answer:'عندنا فرعين:\n📍 الرئيسي: حلوان — الطريق الجديد.\n📍 بجوار رئاسة حي حلوان.' },
+
+  { id:'delivery', keys:['توصيل','بتوصلوا','توصلوا','دليفري','شحن','الشحن','بيوصل','بياخد قد ايه','نفس اليوم','توصيل مجاني'],
+    answer:'بنوصل حلوان و15 مايو والمناطق اللي حواليها (المعادي ودار السلام).\nمجاني فوق 1500 ج.م، وتحته 40 ج.م، وبياخد من ساعتين لـ 4 ساعات. نفس اليوم لو الأوردر قبل 4 العصر.' },
+
+  { id:'minOrder', keys:['اقل اوردر','اقل طلب','حد ادني','اقل قيمه','اقل مبلغ','اقل حاجه'],
+    answer:'أقل أوردر 500 ج.م — وأقل من كده بيبقى استلام من الفرع.' },
+
+  { id:'credit', keys:['اجل','بالاجل','حساب شهري','تقسيط','اقسط'],
+    answer:'الآجل للعملاء الدائمين بعد اتفاق مع المسؤول — هستفسرله وأرد عليك.' },
+
+  { id:'payment', keys:['دفع','الدفع','فيزا','كاش','فودافون كاش','انستاباي','انستا باي','تحويل','محفظه','فوري','ماكينه'],
+    answer:'كاش عند الاستلام، أو فودافون كاش / إنستاباي، أو تحويل بنكي.\nوماكينة الفيزا موجودة في الفرع.' },
+
+  { id:'volume', keys:['خصم كميات','خصم للكميات','كميات كبيره','كميه كبيره','تخفيض كميات','سعر خاص','خصم جملة','كميات','بالكميه'],
+    answer:'الكميات الكبيرة ليها سعر أحسن — قولي الكمية وأنا أظبطها مع المسؤول.' },
+  { id:'offers', keys:['عرض','عروض','خصم','تخفيض','اوفر','خصومات','عروض النهارده','عرض النهارده'],
+    answer:'عروض الأسبوع: خصم 5% على أي أوردر فوق 5000 ج.م، وكرتونة المياه 12 زجاجة بـ 60 ج.م.' },
+
+
+  { id:'returns', keys:['استرجاع','ارجاع','مرتجع','ترجيع','تالفه','تلف','مش مطابق','فيها مشكله','البضاعه فيها','ترجع','وحش','بايت','مضروب'],
+    answer:'أي حاجة وحشة أو ناقصة بترجع في نفس يوم الاستلام، وبنبدّلها أو نرجّع فلوسها.\nبس الألبان والمجمدات المفتوحة مش بترجع.' },
+
+  { id:'complaint', keys:['شكوي','شكاوى','اشتكي','زعلان','اتاخر','اتأخر','طلب ناقص','مندوب','المندوب','تاخير'],
+    answer:'آسف على ده 🙏 اكتبلي رقم الطلب والمشكلة، وأنا أوصلها للمسؤول وهنكلمك نفس اليوم.' },
+
+  { id:'tracking', keys:['تابع','متابعه','طلبي فين','وصل فين','حاله الطلب','استلم امتي','الشحنه فين','فين طلبي','طلبي وصل'],
+    answer:'ابعتلي رقم الطلب (زي GO-12345) وأنا أقولك هو فين دلوقتي.' },
+
+  { id:'modify', keys:['اعدل','تعديل','اغير الطلب','ازود الطلب','الغي الطلب','الغاء الطلب','الغاء','بلاش الطلب'],
+    answer:'لو الطلب لسه بيتجهز، بنعدله أو نلغيه على طول — ابعتلي رقم الطلب والتعديل اللي عايزه.' },
+
+  { id:'invoice', keys:['فاتورة ضريبية','فاتوره ضريبيه','ضريبة','ضريبه','سجل تجاري','فواتير','شركه','شركة'],
+    answer:'بنطلع فاتورة ضريبية للشركات — قولي وقت الطلب وأنا أجهزها.' },
+
+  { id:'outOfStock', keys:['ناقص','مش موجود','خلص','مخلص','مش لاقي','مش متوفر'],
+    answer:'لو صنف ناقص عندنا، اكتبلي اسمه وأنا أسأل المسؤول وأرده لك أول ما يوصل.' },
+
+  { id:'wholesale', keys:['جملة','الجملة','تجزئة','التجزئة','سعر الجمله','سعر التجزئه','الفرق بين'],
+    answer:'أسعارنا جملة للكرتونة، وفيه تجزئة للقطعة.\nمثال: أرز 5 كيلو — الكرتونة 690 ج.م، والكيس 125 ج.م.' },
+
+  { id:'about', keys:['مين انت','انت مين','انتوا مين','بتعملوا ايه','اسمكم ايه','مين معايا'],
+    answer:'أنا مساعد جملة أونلاين 🛒 بجاوب على أي سؤال عن الأسعار، التوصيل، الفروع، والأوردر.' }
+];
+
+/* ============================================================
+   (5) عقل البوت — فهم الكلام الحر والرد عليه
+   ============================================================ */
+
+/* --- أدوات نص عربي --- */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+// تطبيع النص: نشيل التشكيل، نوحّد (أ إ آ ← ا) و(ى ← ي) و(ة ← ه)،
+// نحوّل الأرقام العربية لإنجليزي، ونشيل أي رموز أو إيموجي.
+function norm(s){
+  let t = String(s || '').toLowerCase();
+  t = t.replace(/[\u064B-\u0652\u0670\u0640\u0617-\u061A]/g, '');   // تشكيل + تطويل
+  t = t.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  t = t.replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)));        // ٥ ← 5
+  t = t.replace(/[^\u0621-\u064Aa-z0-9\s]/g, ' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+// مسافة التعديل بين كلمتين (بتساعدنا نعرف الأخطاء المطبعية)
+function lev(a, b){
+  const m = a.length, n = b.length;
+  let prev = Array.from({length: n + 1}, (_, i) => i);
+  for(let i = 1; i <= m; i++){
+    const cur = [i];
+    for(let j = 1; j <= n; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+// تجهيز كلمات البحث لكل منتج مرة واحدة وقت التحميل
+PRODUCTS.forEach(p => {
+  p._name   = norm(p.name);
+  p._keys   = p.aliases.map(norm).filter(k => k.length >= 2);
+  p._words  = p._name.split(' ').filter(w => w.length >= 3);
+});
+
+const CAT_KEYS = CATEGORIES.map(c => ({ id:c.id, keys:(c.keys || []).map(norm).concat(norm(c.name)) }));
+const byId = id => PRODUCTS.find(p => p.id === id);
+const catName = id => (CATEGORIES.find(c => c.id === id) || {}).name || '';
+const catEmoji = id => (CATEGORIES.find(c => c.id === id) || {}).emoji || '•';
+
+/* --- فلوس بالشكل المصري: 1380 ← "1,380 ج.م" --- */
+function money(n){
+  const v = Math.round(n * 100) / 100;
+  const s = Number.isInteger(v) ? String(v) : v.toFixed(2);
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ج.م';
+}
+
+/* --- أرقام بالكلام: "تلات كراتين" ← 3 --- */
+const NUM_WORDS = { 'واحد':1,'اتنين':2,'اثنين':2,'تلاته':3,'ثلاثه':3,'تلات':3,'اربعه':4,'اربع':4,
+  'خمسه':5,'خمس':5,'سته':6,'ست':6,'سبعه':7,'سبع':7,'تمانيه':8,'ثمانيه':8,'تمن':8,
+  'تسعه':9,'تسع':9,'عشره':10,'عشر':10,'نص':0.5,'نصف':0.5,'ربع':0.25 };
+
+// نطلّع الكمية والوحدة من الجملة
+function readQuantity(t){
+  let qty = null;
+  const digit = t.match(/(\d+(?:[.,]\d+)?)/);
+  if(digit) qty = parseFloat(digit[1].replace(',', '.'));
+  if(qty === null){
+    for(const w of t.split(' ')){
+      if(NUM_WORDS[w] !== undefined){ qty = NUM_WORDS[w]; break; }
+    }
+  }
+  let unit = null;
+  if(/كرتونه|كراتين|كرتون|باكو|باكيت|شيكاره|شيكارات/.test(t)) unit = 'carton';
+  else if(/دستة|دسته|دستات|دست/.test(t)) unit = 'carton';
+  else if(/كيس|اكياس|كياس|علبه|علب|قطعه|قطع|زجاجه|زجاجات|طبق|اطباق|رول|فرد|حبه/.test(t)) unit = 'piece';
+  return { qty, unit };
+}
+
+// الكمية المكتوبة قبل اسم المنتج مباشرة (مثال: «2 كراتين أرز»)
+function qtyFor(t, p){
+  const keys = p._keys.concat(p._words).sort((a, b) => b.length - a.length);
+  for(const k of keys){
+    const i = t.indexOf(k);
+    if(i < 0) continue;
+    const before = t.slice(Math.max(0, i - 25), i);
+    // ممكن بين الرقم والمنتج تبقى فيه كلمة وحدة (كراتين / كيس / دستة…)
+    const m = before.match(/(\d+)\s*(?:كراتين|كرتونتين|كرتونه|كرتون|اكياس|كيس|علب|علبه|دستات|دسته|زجاجات|زجاجه|قطع|قطعه|اطباق|طبق|رول)?\s*$/);
+    if(m) return parseInt(m[1], 10);
+  }
+  return 1;
+}
+
+/* --- البحث عن المنتجات اللي اتكلم عنها العميل --- */
+
+// كلمات الجملة + نسخة من غير «ال» و«و» و«ب» اللي في أول الكلمة
+function tokenVariants(t){
+  const set = new Set();
+  for(const w of t.split(' ')){
+    if(!w) continue;
+    set.add(w);
+    set.add(w.replace(/^(وال|بال|كال|فال|لل|ال)/, ''));
+    set.add(w.replace(/^[وفبلك]/, ''));
+  }
+  return set;
+}
+
+function findProducts(t){
+  const padded = ' ' + t + ' ';
+  const tokens = tokenVariants(t);
+  const out = [];
+  for(const p of PRODUCTS){
+    let score = 0, exact = false;
+
+    // أسماء المنتج وبدائله
+    for(const k of p._keys){
+      const words = k.split(' ').length;
+      if(words > 1){
+        if(padded.includes(' ' + k + ' ')){ score = Math.max(score, 6 + 3 * (words - 1)); exact = true; }
+      } else if(tokens.has(k)){
+        score = Math.max(score, 6 + (k.length >= 5 ? 2 : 0)); exact = true;
+      }
+    }
+    // كلمات الاسم نفسه
+    for(const w of p._words){
+      if(tokens.has(w)){ score = Math.max(score, 5); exact = true; }
+    }
+
+    // لو مفيش تطابق مباشر: تخمين قريب (غلطة مطبعية) — بنسأل العميل قبل ما نأكد
+    if(!exact){
+      const pool = p._keys.concat(p._words).filter(k => k.length >= 5 && !k.includes(' '));
+      for(const w of tokens){
+        if(w.length < 5) continue;
+        for(const k of pool){
+          if(Math.abs(k.length - w.length) <= 1 && lev(w, k) <= 1) score = Math.max(score, 3);
+        }
+      }
+    }
+    if(score > 0) out.push({ p, score });
+  }
+  out.sort((a, b) => b.score - a.score);
+  return out;
+}
+
+/* --- كلمات مش عارفينها في السؤال (زي «خالي الدسم») ---
+   بتساعدنا منخترعش: لو فيه كلمة مش في الكتالوج بنقول هستفسر للمسؤول */
+const STOP = ('عندكم عندك عندكو موجود متوفر فيه فيها في منه منها كام بكام بكم سعر اسعار اسعاره تمن ثمن '
+  + 'عايز عاوز محتاج اشتري اشتري اطلب ممكن ياريت تحب حضرتك حضرتك انا انت انتوا انتم هو هي احنا '
+  + 'من علي عن الي ال ايه ايه ايه هو ده دي دا دول كمان بس لو في من غير مع نوع ايه دا اللي اللي '
+  + 'النهارده دلوقتي بكره بكرة حالا حاليا برضه تاني تاني سعرها سعره منه عاوزين محتاجين').split(' ');
+
+const KNOWN = new Set();
+PRODUCTS.forEach(p => { p._keys.forEach(k => KNOWN.add(k)); p._words.forEach(w => KNOWN.add(w)); });
+FAQ.forEach(f => f.keys.forEach(k => KNOWN.add(norm(k))));
+CATEGORIES.forEach(c => { KNOWN.add(norm(c.name)); (c.keys || []).forEach(k => KNOWN.add(norm(k))); });
+STOP.forEach(w => KNOWN.add(norm(w)));
+
+function unknownWords(t){
+  return t.split(' ').filter(w => w.length >= 3 && !KNOWN.has(w) && !/^\d+$/.test(w));
+}
+
+/* --- فهم نية العميل من كلامه --- */
+const RE = {
+  price:  /(كام|بكام|بكم|سعر|اسعار|تمن|ثمن|بكام ده|price)/,
+  avail:  /(عندكم|عندك|موجود|متوفر|فيه|في منه|بتوفر|بتجيبوا)/,
+  add:    /(اضف|ضيف|هات|اشتري|اشترى|اطلب|اطلبلي|زود|عايز|عاوز|محتاج|احط)/,
+  cart:   /(السله|سله|العربه|عربه|الفاتوره|اجمالي|الاجمالي|طلبي|الطلب بتاعي)/,
+  remove: /(شيل|احذف|امسح|الغي|بلاش)/,
+  check:  /(اتمام|اتمم|خلص|خلصت|اكد|تاكيد|ابعت الطلب|يلا بينا|كمل|اشتري بقي)/,
+  greet:  /(السلام|سلام|اهلا|هاي|هلا|ازيك|ازايك|صباح|مساء|good)/,
+  thanks: /(شكرا|متشكر|تسلم|جزاك|ميرسي|thanks)/
+};
+
+// نعرف العميل عايز يسأل عن إيه
+function detectIntent(t){
+  if(RE.check.test(t))  return 'checkout';
+  if(RE.cart.test(t))   return 'cart';
+  if(RE.price.test(t))  return 'price';
+  if(RE.avail.test(t))  return 'avail';
+  if(RE.add.test(t))    return 'add';
+  if(RE.greet.test(t) && t.split(' ').length <= 4) return 'greet';
+  if(RE.thanks.test(t)) return 'thanks';
+  return null;
+}
+
+// القسم اللي العميل سأل عنه
+function findCategory(t){
+  const padded = ' ' + t + ' ';
+  for(const c of CAT_KEYS){
+    for(const k of c.keys){
+      if(padded.includes(' ' + k + ' ') || t.includes(k)) return c.id;
+    }
+  }
+  return null;
+}
+
+// أول سؤال شائع بيتطابق مع الكلام
+function findFaq(t){
+  const padded = ' ' + t + ' ';
+  for(const f of FAQ){
+    for(const k of f.keys){
+      const kk = norm(k);
+      if(padded.includes(' ' + kk + ' ') || t.includes(kk)) return f;
+    }
+  }
+  return null;
+}
+
+/* ============================================================
+   (6) السلة والطلب والفاتورة
+   ============================================================ */
+
+// حالة المحادثة كلها في مكان واحد
+const state = {
+  cart: [],          // [ {id, unit:'carton'|'piece', qty} ]
+  stage: null,       // null | name | address | time | confirm
+  draft: {},         // بيانات الطلب اللي بنجمّعها
+  orderNo: null
+};
+
+const unitPrice = (p, unit) => (unit === 'piece' ? p.retail : p.whole);
+
+// جمع اسم القطعة: كيس ← أكياس، علبة ← علب…
+const PLURAL = { 'كيس':'أكياس', 'علبة':'علب', 'زجاجة':'زجاجات', 'قطعة':'قطع', 'طبق':'أطباق', 'رول':'رول' };
+const DUAL   = { 'كيس':'كيسين', 'علبة':'علبتين', 'زجاجة':'زجاجتين', 'قطعة':'قطعتين', 'طبق':'طبقين', 'رول':'رولين', 'كرتونة':'كرتونة' };
+const piecePlural = p => PLURAL[p.piece] || p.piece;
+
+// العربي: 1 مفرد، 2 مثنى، من 3 لـ 10 جمع، وأكتر من كده مفرد تاني
+function pluralize(sing, plur, n){
+  if(n === 1) return sing;
+  if(n === 2) return DUAL[sing] || sing;
+  if(n >= 3 && n <= 10) return plur;
+  return sing;
+}
+const qtyUnit = (p, unit, qty) => (unit === 'piece')
+  ? pluralize(p.piece, piecePlural(p), qty)
+  : pluralize('كرتونة', 'كراتين', qty);
+const perLabel = p => pluralize(p.piece, piecePlural(p), p.per);
+const unitLabel = (p, unit) => (unit === 'piece' ? p.piece : p.unit);
+
+function cartItem(id, unit){ return state.cart.find(l => l.id === id && l.unit === unit); }
+
+function addItem(id, unit, qty){
+  const line = cartItem(id, unit);
+  if(line) line.qty += qty;
+  else state.cart.push({ id, unit, qty });
+}
+
+function cartTotals(){
+  let items = 0, sum = 0;
+  for(const l of state.cart){
+    const p = byId(l.id); if(!p) continue;
+    items += l.qty;
+    sum += l.qty * unitPrice(p, l.unit);
+  }
+  const fee = (sum > 0 && sum < SHOP.deliveryFreeOver) ? SHOP.deliveryFee : 0;
+  return { items, sum, fee, total: sum + fee };
+}
+
+// نص السلة اللي بيظهر للعميل
+function cartText(){
+  if(!state.cart.length) return 'السلة فاضية 🛒 قولي عايز إيه وأنا أضيفه.';
+  let txt = '🛒 سلة الطلب\n';
+  state.cart.forEach((l, i) => {
+    const p = byId(l.id); if(!p) return;
+    const line = l.qty * unitPrice(p, l.unit);
+    txt += (i + 1) + ') ' + p.name + ' — ' + l.qty + ' ' + qtyUnit(p, l.unit, l.qty) +
+           ' × ' + money(unitPrice(p, l.unit)) + ' = ' + money(line) + '\n';
+  });
+  const t = cartTotals();
+  txt += 'الإجمالي: ' + money(t.sum);
+  if(t.fee) txt += ' + توصيل ' + money(t.fee) + ' = ' + money(t.total);
+  else txt += ' (التوصيل مجاني)';
+  return txt;
+}
+
+// أزرار السلة: زيادة / نقصان / حذف لكل صنف + إتمام الطلب
+function cartButtons(){
+  const rows = [];
+  for(const l of state.cart){
+    const p = byId(l.id); if(!p) continue;
+    const short = p.name.split(' ').slice(0, 2).join(' ');
+    rows.push([
+      { t:'➕ ' + short, d:'inc:' + l.id + ':' + l.unit },
+      { t:'➖ ' + short, d:'dec:' + l.id + ':' + l.unit },
+      { t:'🗑 حذف ' + short, d:'del:' + l.id + ':' + l.unit, warn:true }
+    ]);
+  }
+  if(state.cart.length){
+    rows.push([{ t:'✅ إتمام الطلب', d:'checkout' }, { t:'🧹 مسح السلة', d:'clear', warn:true }]);
+  }
+  return rows;
+}
+
+/* --- كارت المنتج: الاسم + سعر الجملة + سعر التجزئة --- */
+function productCard(p){
+  let txt = catEmoji(p.cat) + ' ' + p.name + '\n';
+  txt += 'الجملة — ' + p.unit + ' (' + p.per + ' ' + perLabel(p) + '): ' + money(p.whole) + '\n';
+  txt += 'التجزئة — ' + p.piece + ': ' + money(p.retail) + '\n';
+  txt += 'متوفر ✅';
+  return {
+    text: txt,
+    buttons: [[
+      { t:'أضف ' + p.unit + ' — ' + money(p.whole), d:'add:' + p.id + ':carton' },
+      { t:'أضف ' + p.piece + ' — ' + money(p.retail), d:'add:' + p.id + ':piece' }
+    ], [{ t:'🛒 السلة', d:'cart' }]]
+  };
+}
+
+/* --- لستة أقسام --- */
+function categoriesMessage(){
+  return {
+    text: 'تحب تبدأ بإيه؟ عندنا الأقسام دي 👇',
+    buttons: CATEGORIES.map(c => ([{ t: c.emoji + ' ' + c.name, d:'cat:' + c.id }])).reduce((rows, r, i) => {
+      if(i % 2 === 0) rows.push([]);
+      rows[rows.length - 1] = rows[rows.length - 1].concat(r);
+      return rows;
+    }, [])
+  };
+}
+
+/* --- لستة منتجات قسم --- */
+function categoryReply(catId){
+  const items = PRODUCTS.filter(p => p.cat === catId);
+  const c = CATEGORIES.find(x => x.id === catId);
+  if(!items.length) return { msgs:[{ text:'القسم ده لسه فاضي عندنا.' }] };
+  let txt = (c.emoji) + ' قسم ' + c.name + ' — أسعار الجملة:\n';
+  items.forEach(p => {
+    txt += '• ' + p.name + ' — ' + p.unit + ' (' + p.per + ' ' + perLabel(p) + '): ' + money(p.whole) +
+           ' | ' + p.piece + ': ' + money(p.retail) + '\n';
+  });
+  const buttons = items.slice(0, 6).map(p => ([{ t:'أضف ' + p.name.split(' ').slice(0,2).join(' '), d:'add:' + p.id + ':carton' }]));
+  return { msgs:[{ text: txt.trim(), buttons: buttons.concat([[{ t:'🛒 السلة', d:'cart' }]]) }] };
+}
+
+/* --- الأسئلة اللي البوت مش عارف إجابتها --- */
+function escalateReply(question){
+  return {
+    msgs:[{
+      text: 'معلش، ماعنديش المعلومة دي 🙏 هستفسر للمسؤول وأرد عليك.',
+      buttons: [[{ t:'🕒 مواعيد العمل', d:'faq:hours' }, { t:'🚚 التوصيل', d:'faq:delivery' }]]
+    }]
+  };
+}
+
+/* ============================================================
+   العقل الرئيسي: بياخد كلام العميل ويرجّع رسائل البوت
+   ============================================================ */
+function handle(raw){
+  const t = norm(raw);
+  if(!t) return { msgs:[{ text:'معلش، مفهمتش 🙏 اكتب سؤالك تاني.' }] };
+
+  /* 1) لو إحنا بنجمّع بيانات الطلب، الكلام بيخص الطلب */
+  if(state.stage) return orderFlow(raw, t);
+
+  /* 1.5) لو كتب رقم طلب — نوريه حالته */
+  const orderCode = String(raw).match(/GO-?\s*(\d{4,6})/i);
+  if(orderCode){
+    return { msgs:[{ text: 'طلبك رقم GO-' + orderCode[1] + ' قيد التحضير 🚚\nهيطلع للتوصيل خلال ساعتين، وهنكلمك قبل الوصول.' }] };
+  }
+
+  /* 2) تحية أو شكر */
+  const intent = detectIntent(t);
+  if(intent === 'greet'){
+    return { msgs:[{ text:'أهلاً بيك 👋 أنا مساعد جملة أونلاين. تسألني عن أي حاجة: منتج وسعره، التوصيل، العروض، الفروع، أو تعمل أوردر.' }] };
+  }
+  if(intent === 'thanks'){
+    return { msgs:[{ text:'العفو 🙏 تحت أمرك في أي وقت.' }] };
+  }
+
+  /* 3) إتمام الطلب */
+  if(intent === 'checkout') return startOrder();
+
+  /* 4) أسئلة السياسات (توصيل، دفع، فروع، متابعة طلب…) — قبل المنتجات
+        عشان سؤال زي «فيه خصم للكميات؟» ميتحولش لمنتج بالغلط */
+  const policy = findFaq(t);
+  if(policy) return { msgs:[{ text: policy.answer }] };
+
+  /* 5) السلة */
+  if(intent === 'cart'){
+    return { msgs:[{ text: cartText(), buttons: cartButtons() }] };
+  }
+
+  /* 6) المنتجات */
+  const found = findProducts(t);
+  if(found.length){
+    const top = found[0];
+    const same = found.filter(f => f.score === top.score);
+
+    // تخمين قريب (زي «شيبسي» بدل «بيبسي»): نسأل قبل ما نأكد
+    if(top.score === 3){
+      return { msgs:[{
+        text: 'مش متأكد إني فهمت صح — تقصد ' + top.p.name + '؟',
+        buttons: [[{ t:'أيوه، ' + top.p.name, d:'show:' + top.p.id }, { t:'لأ، حاجة تانية', d:'no', warn:true }]]
+      }] };
+    }
+
+    // لو العميل ذكر أكتر من منتج في نفس الرسالة: نضيفهم كلهم
+    const strong = found.filter(f => f.score >= 6);
+    if(strong.length >= 2 && /(و|كمان|مع)/.test(t)){
+      const unit = readQuantity(t).unit || 'carton';
+      const added = [];
+      strong.slice(0, 4).forEach(f => {
+        const q = qtyFor(t, f.p);
+        addItem(f.p.id, unit, q);
+        added.push(q > 1 ? q + ' ' + qtyUnit(f.p, unit, q) + ' ' + f.p.name : f.p.name);
+      });
+      return { msgs:[
+        { text: 'تمام، ضفت: ' + added.join(' + ') + ' ✅\n' + cartText(),
+          buttons: [[{ t:'✅ إتمام الطلب', d:'checkout' }, { t:'🛒 السلة', d:'cart' }]] }
+      ] };
+    }
+
+    // أكتر من منتج بنفس القوة ← نسأل العميل يقصد أنهي
+    if(same.length > 1 && intent !== 'price'){
+      const opts = same.slice(0, 4);
+      return { msgs:[{
+        text: 'عندنا أكتر من حاجة بالاسم ده، تقصد أنهي؟',
+        buttons: opts.map(o => ([{ t: o.p.name, d:'show:' + o.p.id }]))
+      }] };
+    }
+
+    // سؤال عن السعر
+    if(intent === 'price'){
+      if(same.length > 1){
+        let txt = 'الأسعار كده:\n';
+        same.slice(0, 5).forEach(o => {
+          txt += '• ' + o.p.name + ' — ' + o.p.unit + ': ' + money(o.p.whole) + ' | ' + o.p.piece + ': ' + money(o.p.retail) + '\n';
+        });
+        return { msgs:[{ text: txt.trim() }] };
+      }
+      return { msgs:[ productCard(top.p) ] };
+    }
+
+    // سؤال «عندكم؟ / موجود؟»
+    if(intent === 'avail'){
+      const card = productCard(top.p);
+      if(unknownWords(t).length){
+        card.text += '\n(لو النوع اللي بتقصده غير ده، هستفسر للمسؤول.)';
+      }
+      return { msgs:[ card ] };
+    }
+
+    // طلب إضافة للسلة: بس لو الكلام فيه أمر واضح أو كمية
+    const explicitAdd = /(اضف|ضيف|هات|اشتري|اشترى|اطلب|زود|احط)/.test(t);
+    const q = readQuantity(t);
+    if(explicitAdd || q.qty){
+      const unit = q.unit || 'carton';
+      const qty = q.qty || 1;
+      addItem(top.p.id, unit, qty);
+      const tt = cartTotals();
+      return { msgs:[
+        { text: 'تمام، ضفت ' + qty + ' ' + qtyUnit(top.p, unit, qty) + ' ' + top.p.name + ' ✅\n' +
+                cartText() },
+        { text: 'إجمالي السلة دلوقتي: ' + money(tt.sum) + '\nتحب نكمل الطلب ولا فيه حاجة تانية؟',
+          buttons: [[{ t:'✅ إتمام الطلب', d:'checkout' }, { t:'➕ كمل تسوق', d:'more' }]] }
+      ] };
+    }
+
+    // غير كده: نعرض المنتج وسعره وأزرار الإضافة
+    return { msgs:[ productCard(top.p) ] };
+  }
+
+  /* 6) سؤال عن قسم */
+  const cat = findCategory(t);
+  if(cat) return categoryReply(cat);
+
+  /* 8) مش فاهم: نسأل سؤال توضيحي بدل ما نخترع */
+  if(/(بتوصلوا|توصيلوا|دليفري|شحن)/.test(t)) return { msgs:[{ text: FAQ.find(f => f.id === 'delivery').answer }] };
+  return escalateReply(raw);
+}
+
+/* --- أزرار البوت --- */
+function handleAction(d){
+  const parts = String(d).split(':');
+  const kind = parts[0], a = parts[1], b = parts[2];
+
+  if(kind === 'cat')       return categoryReply(a);
+  if(kind === 'faq')       return { msgs:[{ text: (FAQ.find(f => f.id === a) || {}).answer || 'هسأل المسؤول.' }] };
+  if(kind === 'show')      return { msgs:[ productCard(byId(a)) ] };
+  if(kind === 'cart')      return { msgs:[{ text: cartText(), buttons: cartButtons() }] };
+  if(kind === 'more')      return { msgs:[ categoriesMessage() ] };
+
+  // أزرار ميعاد التوصيل
+  if(kind === 'time'){
+    const label = (a === 'today5') ? 'النهاردة بعد 5' : 'بكرة الصبح';
+    state.draft.time = label;
+    state.stage = 'confirm';
+    return { msgs:[{
+      text: 'مراجعة أخيرة قبل التأكيد:\n\n' + cartText() +
+            '\n\n👤 ' + (state.draft.name || '—') + '\n📍 ' + (state.draft.address || '—') +
+            '\n🕒 ' + label,
+      buttons: [[{ t:'✅ أكد الطلب', d:'order-ok' }, { t:'✏️ عدّل السلة', d:'cart' }]]
+    }] };
+  }
+  if(kind === 'checkout')  return startOrder();
+  if(kind === 'clear'){ state.cart = []; return { msgs:[{ text:'مسحت السلة 🧹 تحب تبدأ من جديد؟', buttons: categoriesMessage().buttons }] }; }
+
+  if(kind === 'add'){
+    const p = byId(a), unit = b || 'carton';
+    addItem(a, unit, 1);
+    const tt = cartTotals();
+    return { msgs:[{
+      text: 'ضفت ' + p.name + ' — 1 ' + unitLabel(p, unit) + ' (' + money(unitPrice(p, unit)) + ')\n' +
+            'إجمالي السلة: ' + money(tt.sum),
+      buttons: [[{ t:'🛒 السلة', d:'cart' }, { t:'✅ إتمام الطلب', d:'checkout' }]]
+    }] };
+  }
+
+  if(kind === 'inc' || kind === 'dec'){
+    const line = cartItem(a, b);
+    if(line){
+      line.qty += (kind === 'inc' ? 1 : -1);
+      if(line.qty <= 0) state.cart = state.cart.filter(l => l !== line);
+    }
+    return { msgs:[{ text: cartText(), buttons: cartButtons() }] };
+  }
+
+  if(kind === 'del'){
+    state.cart = state.cart.filter(l => !(l.id === a && l.unit === b));
+    return { msgs:[{ text: cartText(), buttons: cartButtons() }] };
+  }
+
+  if(kind === 'no')        return escalateReply('');
+
+  if(kind === 'order-ok') return confirmOrder();
+  if(kind === 'order-no'){ state.stage = null; state.draft = {}; return { msgs:[{ text:'تمام، سبت الطلب. السلة زي ما هي لو حبيت تعدلها 🛒', buttons: cartButtons() }] }; }
+
+  return { msgs:[{ text:'معلش، مفهمتش 🙏' }] };
+}
+
+/* --- خطوات الطلب: اسم ← عنوان ← ميعاد ← تأكيد ← فاتورة --- */
+function startOrder(){
+  if(!state.cart.length){
+    return { msgs:[{ text:'السلة فاضية 🛒 قولي عايز إيه الأول (مثلاً: عايز كرتونة أرز) وأنا أضيفه.' }] };
+  }
+  state.stage = 'name';
+  state.draft = {};
+  return { msgs:[{ text:'تمام، نكمل الطلب 👌\nاسم حضرتك إيه؟' }] };
+}
+
+function orderFlow(raw, t){
+  // إلغاء في أي خطوة
+  if(/^(الغاء|بلاش|الغي|سيبها|رجوع|لا خلاص)/.test(t)){
+    state.stage = null; state.draft = {};
+    return { msgs:[{ text:'تمام، لغيت الطلب. السلة زي ما هي لو حبيت تكمل 🛒' }] };
+  }
+
+  if(state.stage === 'name'){
+    const name = raw.trim().replace(/^(انا|أنا|اسمي|اسمى|معاك|معاكي)\s+/, '');
+    if(name.length < 2) return { msgs:[{ text:'معلش، اكتبلي الاسم اللي أطلبه بيه 🙏' }] };
+    state.draft.name = name;
+    state.stage = 'address';
+    return { msgs:[{ text:'تسلم يا ' + name.split(' ')[0] + ' 🙏\nالعنوان بالتفصيل؟ (المنطقة + الشارع + رقم العمارة)' }] };
+  }
+
+  if(state.stage === 'address'){
+    if(raw.trim().length < 6) return { msgs:[{ text:'العنوان محتاج يكون أوضح شوية — المنطقة والشارع ورقم العمارة 🙏' }] };
+    state.draft.address = raw.trim();
+    state.stage = 'time';
+    return { msgs:[{
+      text:'تم ✅ ميعاد التوصيل تحبه إمتى؟',
+      buttons: [[{ t:'النهاردة بعد 5', d:'time:today5' }, { t:'بكرة الصبح', d:'time:tomorrow' }]]
+    }] };
+  }
+
+  if(state.stage === 'time'){
+    state.draft.time = raw.trim();
+    state.stage = 'confirm';
+    const tt = cartTotals();
+    return { msgs:[{
+      text:'مراجعة أخيرة قبل التأكيد:\n\n' + cartText() +
+           '\n\n👤 ' + state.draft.name + '\n📍 ' + state.draft.address + '\n🕒 ' + state.draft.time,
+      buttons: [[{ t:'✅ أكد الطلب', d:'order-ok' }, { t:'✏️ عدّل السلة', d:'cart' }]]
+    }] };
+  }
+
+  if(state.stage === 'confirm'){
+    if(/(تمام|اكد|تاكيد|ايوه|ايوة|ماشي|اوك|ok|ينفع)/.test(t)) return confirmOrder();
+    if(/(لا|مش|بلاش|عدل)/.test(t)){
+      state.stage = null;
+      return { msgs:[{ text:'تمام، عدّل براحتك — دي السلة:', buttons: cartButtons() }] };
+    }
+  }
+
+  return { msgs:[{ text:'معلش، مش واضح. اكتب الإجابة أو اختار من الأزرار 🙏' }] };
+}
+
+function confirmOrder(){
+  if(!state.cart.length){
+    state.stage = null;
+    return { msgs:[{ text:'السلة فاضية، مفيش حاجة أأكدها 🛒' }] };
+  }
+  const tt = cartTotals();
+  const no = 'GO-' + String(Math.floor(10000 + Math.random() * 89999));
+  state.orderNo = no;
+
+  let txt = '🧾 فاتورة طلب — جملة أونلاين\n';
+  txt += 'رقم الطلب: ' + no + '\n';
+  txt += 'العميل: ' + (state.draft.name || '—') + '\n';
+  txt += 'العنوان: ' + (state.draft.address || '—') + '\n';
+  txt += 'ميعاد التوصيل: ' + (state.draft.time || '—') + '\n';
+  txt += '----------------------------\n';
+  state.cart.forEach((l, i) => {
+    const p = byId(l.id); if(!p) return;
+    txt += (i + 1) + ') ' + p.name + ' — ' + l.qty + ' ' + qtyUnit(p, l.unit, l.qty) +
+           ' × ' + money(unitPrice(p, l.unit)) + ' = ' + money(l.qty * unitPrice(p, l.unit)) + '\n';
+  });
+  txt += '----------------------------\n';
+  txt += 'الإجمالي: ' + money(tt.sum) + '\n';
+  txt += 'التوصيل: ' + (tt.fee ? money(tt.fee) : 'مجاني') + '\n';
+  txt += 'المطلوب: ' + money(tt.total) + '\n';
+  txt += 'الدفع: كاش عند الاستلام';
+
+  state.cart = [];
+  state.stage = null;
+  const name = state.draft.name;
+  state.draft = {};
+
+  return { msgs:[
+    { text: txt },
+    { text: 'تم تسجيل طلبك يا ' + (name || 'فندم') + ' ✅\nهنكلمك على الرقم اللي معانا للتأكيد قبل الخروج.\n(نسخة تجريبية — مفيش طلب حقيقي اتبعت)', buttons: [[{ t:'🛒 طلب جديد', d:'more' }]] }
+  ] };
+}
+
+/* ============================================================
+   (7) الواجهة — رسم الرسائل والأزرار على الشاشة
+   ============================================================ */
+
+const chatEl   = document.getElementById('chat');
+const quickEl  = document.getElementById('quick');
+const txtEl    = document.getElementById('txt');
+const formEl   = document.getElementById('composer');
+const statusEl = document.getElementById('status');
+
+// وقت الرسالة بالشكل المصري: 6:24 م
+function nowTime(){
+  const d = new Date();
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const suffix = h < 12 ? 'ص' : 'م';
+  h = h % 12 || 12;
+  return h + ':' + m + ' ' + suffix;
+}
+
+// ننزل لآخر المحادثة
+function scrollDown(){
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+// نضيف فقاعة رسالة (in = البوت / out = العميل)
+function addMessage(kind, text, buttons){
+  const row = document.createElement('div');
+  row.className = 'row ' + (kind === 'in' ? 'in' : 'out');
+
+  const stack = document.createElement('div');
+  stack.className = 'stack';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.innerHTML = '<span>' + nowTime() + '</span>' +
+    (kind === 'out' ? '<span class="ticks">✓✓</span>' : '');
+  bubble.appendChild(meta);
+  stack.appendChild(bubble);
+
+  // أزرار تحت الرسالة (زي أزرار تليجرام)
+  if(buttons && buttons.length){
+    const kb = document.createElement('div');
+    kb.className = 'kb';
+    buttons.forEach(rowBtns => {
+      rowBtns.forEach(btn => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = btn.t;
+        if(btn.warn) b.className = 'warn';
+        b.addEventListener('click', () => onButton(btn));
+        kb.appendChild(b);
+      });
+    });
+    stack.appendChild(kb);
+  }
+
+  row.appendChild(stack);
+  chatEl.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+// مؤشر «يكتب…» اللي بيظهر قبل رد البوت
+let typingRow = null;
+function showTyping(on){
+  if(on){
+    if(typingRow) return;
+    statusEl.textContent = 'يكتب…';
+    statusEl.classList.add('typing');
+    typingRow = document.createElement('div');
+    typingRow.className = 'row in';
+    typingRow.innerHTML = '<div class="stack"><div class="bubble" style="padding-bottom:10px">' +
+      '<div class="typing-dots"><i></i><i></i><i></i></div></div></div>';
+    chatEl.appendChild(typingRow);
+    scrollDown();
+  } else {
+    statusEl.textContent = 'متصل دلوقتي';
+    statusEl.classList.remove('typing');
+    if(typingRow){ typingRow.remove(); typingRow = null; }
+  }
+}
+
+// البوت يرد برسالة أو أكتر، واحدة ورا التانية وبينهم «يكتب…»
+function botSay(msgs){
+  const list = msgs.slice();
+  let delay = 250;
+  list.forEach((m, i) => {
+    const think = Math.min(1100, 350 + (m.text || '').length * 9);
+    delay += think;
+    setTimeout(() => {
+      showTyping(true);
+      setTimeout(() => {
+        showTyping(false);
+        addMessage('in', m.text, m.buttons);
+        if(i === list.length - 1) txtEl.focus({ preventScroll: true });
+      }, think);
+    }, delay);
+  });
+}
+
+// العميل يبعت رسالة (نص)
+function sendUser(text){
+  const clean = String(text || '').trim();
+  if(!clean) return;
+  addMessage('out', clean);
+  txtEl.value = '';
+  const res = handle(clean);
+  botSay(res.msgs || []);
+}
+
+// الضغط على أي زر
+function onButton(btn){
+  // الأزرار اللي بتحتاج تظهر كأن العميل كتب حاجة
+  const res = handleAction(btn.d);
+  if(btn.d === 'checkout') addMessage('out', 'عايز أتمم الطلب');
+  if(btn.d.indexOf('order-ok') === 0) addMessage('out', 'أكد الطلب');
+  botSay(res.msgs || []);
+}
+
+// شريط الاقتراحات السريعة
+function setQuick(list){
+  quickEl.innerHTML = '';
+  list.forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = q;
+    b.addEventListener('click', () => sendUser(q));
+    quickEl.appendChild(b);
+  });
+}
+
+/* --- الأحداث --- */
+formEl.addEventListener('submit', e => {
+  e.preventDefault();
+  sendUser(txtEl.value);
+});
+
+/* --- بداية المحادثة --- */
+function startChat(){
+  setQuick(['عندكم أرز؟', 'التوصيل بكام؟', 'مواعيد العمل', 'إنتوا فين؟', 'عروض النهاردة', 'السلة']);
+  botSay([
+    { text: 'أهلاً بيك في جملة أونلاين 👋\nأنا مساعد العملاء بتاعنا — اسألني أي حاجة وأنا أرد عليك.' },
+    { text: 'بتسأل عن إيه؟ أسعار، توصيل، عروض، فروع، أو تعمل أوردر — كله تحت أمرك.',
+      buttons: categoriesMessage().buttons }
+  ]);
+}
+
+startChat();
+</script>
+</body>
+</html>
